@@ -11,12 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build with Buildozer
-        uses: ArtemSBulgakov/buildozer-action@v1
-        id: buildozer
+      - name: Build APK with Kivy Buildozer
+        uses: docker://kivy/buildozer:latest
         with:
-          command: buildozer android debug
-          buildozer_version: stable
+          args: buildozer android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
