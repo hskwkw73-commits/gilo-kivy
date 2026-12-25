@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build APK with preinstalled build-tools
+      - name: Build APK
         run: |
           docker run --rm \
             -v "$PWD":/app \
@@ -19,16 +19,17 @@ jobs:
             --entrypoint bash \
             kivy/buildozer:latest \
             -c "
+              set -e
               SDK=/root/.buildozer/android/platform/android-sdk
               mkdir -p \$SDK/cmdline-tools
               cd \$SDK/cmdline-tools
-              curl -sL -o tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+              python3 -c \"import urllib.request; urllib.request.urlretrieve('https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip', 'tools.zip')\"
               unzip -q tools.zip -d tmp
               mv tmp/cmdline-tools \$SDK/cmdline-tools/latest
               rm -rf tools.zip tmp
               yes | \$SDK/cmdline-tools/latest/bin/sdkmanager --sdk_root=\$SDK --licenses
               \$SDK/cmdline-tools/latest/bin/sdkmanager --sdk_root=\$SDK 'build-tools;37.0.0'
-              buildozer android debug
+              echo 'y' | buildozer android debug
             "
 
       - name: Upload APK
