@@ -13,9 +13,12 @@ jobs:
 
       - name: Build APK
         run: |
+          sudo chown -R 1000:1000 .
           docker run --rm \
+            --user 1000:1000 \
             -v "$PWD":/home/user/hostcwd \
             -w /home/user/hostcwd \
+            -e HOME=/home/user \
             kivy/buildozer:latest \
             android debug
 
