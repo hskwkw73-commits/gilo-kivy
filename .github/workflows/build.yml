@@ -30,9 +30,7 @@ jobs:
               rm -rf tools.zip tmp
               echo '=== Create legacy tools symlink ==='
               ln -sfn \$SDK/cmdline-tools/latest \$SDK/tools
-              echo '=== Install SDK packages ==='
-              yes | \$SDK/tools/bin/sdkmanager --sdk_root=\$SDK 'platform-tools'
-              yes | \$SDK/tools/bin/sdkmanager --sdk_root=\$SDK 'platforms;android-33'
+              echo '=== Install stable build-tools 37.0.0 ==='
               yes | \$SDK/tools/bin/sdkmanager --sdk_root=\$SDK 'build-tools;37.0.0'
               echo '=== Back to workdir ==='
               cd /home/user/hostcwd
