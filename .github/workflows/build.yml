@@ -11,30 +11,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build APK
+      - name: Build APK in Docker
         run: |
           docker run --rm \
-            -v "$(pwd)":/home/user/hostcwd \
-            -w /home/user/hostcwd \
-            --entrypoint bash \
-            kivy/buildozer:latest \
-            -c "
+            -v "$(pwd)":/app \
+            -w /app \
+            ubuntu:22.04 \
+            bash -c "
               set -e
-              SDK=/root/.buildozer/android/platform/android-sdk
-              echo '=== Setup cmdline-tools ==='
-              mkdir -p \$SDK/cmdline-tools
-              cd \$SDK/cmdline-tools
-              python3 -c \"import urllib.request; urllib.request.urlretrieve('https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip', 'tools.zip')\"
-              unzip -q tools.zip -d tmp
-              mv tmp/cmdline-tools \$SDK/cmdline-tools/latest
-              rm -rf tools.zip tmp
-              echo '=== Create legacy tools symlink ==='
-              ln -sfn \$SDK/cmdline-tools/latest \$SDK/tools
-              echo '=== Install stable build-tools 37.0.0 ==='
-              yes | \$SDK/tools/bin/sdkmanager --sdk_root=\$SDK 'build-tools;37.0.0'
-              echo '=== Back to workdir ==='
-              cd /home/user/hostcwd
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update -qq
+              apt-get install -y -qq python3 python3-pip python3-venv \
+                build-essential git zip unzip openjdk-17-jdk \
+                autoconf libtool pkg-config zlib1g-dev libncurses5-dev \
+                libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev \
+                libltdl-dev
+              pip3 install --quiet buildozer==1.5.0 cython==0.29.36
               echo 'y' | buildozer android debug
+              ls -la bin/
             "
 
       - name: Upload APK
