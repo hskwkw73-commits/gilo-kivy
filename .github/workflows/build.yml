@@ -20,7 +20,12 @@ jobs:
             kivy/buildozer:latest \
             -c "
               set -e
-              pip install buildozer==1.5.0
+              echo '=== Install build-tools 37.0.0 via pip ==='
+              pip install buildozer==1.6.0
+              echo '=== Patch buildozer.spec to skip build-tools 38 ==='
+              sed -i 's/android.skip_update = False/android.skip_update = True/' buildozer.spec || true
+              echo 'android.skip_update = True' >> buildozer.spec
+              echo '=== Start build ==='
               buildozer android debug
               ls -la bin/
             "
