@@ -36,7 +36,7 @@ jobs:
               pip3 install --quiet --upgrade pip setuptools wheel
               pip3 install --quiet buildozer==1.5.0 cython==0.29.36
 
-              echo "=== Sync buildozer.spec ==="
+              echo "=== Sync buildozer.spec with SDK 34 + Python 3.11 ==="
               sed -i "s/^android.api = .*/android.api = 34/" buildozer.spec
               sed -i "s/^android.minapi = .*/android.minapi = 21/" buildozer.spec
               sed -i "s/^android.ndk = .*/android.ndk = 25b/" buildozer.spec
@@ -62,9 +62,8 @@ jobs:
               set -e
 
               if [ "$RC" -ne 0 ]; then
-                echo "=== Extracted errors (with context) ==="
-                grep -inE -C 8 "error:|fatal error|failed building|no such file|undefined reference|exception|traceback" build_logs/build.log | tail -n 120 || true
-                echo "=== Tail of log ==="
+                echo "=== Last errors ==="
+                grep -inE -C 8 "error:|fatal error|command failed|no such file|undefined reference|cython|traceback" build_logs/build.log | tail -n 120 || true
                 tail -n 60 build_logs/build.log
                 exit "$RC"
               fi
