@@ -13,6 +13,9 @@ jobs:
     env:
       ANDROID_HOME: /home/runner/.buildozer/android/platform/android-sdk
       ANDROID_SDK_ROOT: /home/runner/.buildozer/android/platform/android-sdk
+      ANDROID_NDK_HOME: /home/runner/.buildozer/android/platform/android-ndk-r25b
+      ANDROID_NDK: /home/runner/.buildozer/android/platform/android-ndk-r25b
+      DEBIAN_FRONTEND: noninteractive
 
     steps:
       - name: Checkout repository
@@ -33,24 +36,26 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config \
-            zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev lld expect curl
+            git zip unzip openjdk-17-jdk python3-pip python3-setuptools python3-wheel \
+            autoconf automake m4 libtool libtool-bin pkg-config gettext patch \
+            zlib1g-dev libncurses-dev cmake ninja-build clang lld \
+            libffi-dev libssl-dev expect curl
 
       - name: Install Buildozer and Cython
         run: |
           python -m pip install --upgrade pip
           python -m pip install buildozer==1.5.0 cython==0.29.36
 
-      - name: Cache Buildozer and Android SDK (v3)
+      - name: Cache Buildozer and Android SDK (v4)
         uses: actions/cache@v4
         with:
           path: |
             ~/.buildozer
             .buildozer
             ~/.android
-          key: buildozer-v3-${{ runner.os }}-api34-bt34-ndk25b-jdk17-${{ hashFiles('buildozer.spec') }}
+          key: buildozer-v4-${{ runner.os }}-api34-bt34-ndk25b-jdk17-${{ hashFiles('buildozer.spec') }}
           restore-keys: |
-            buildozer-v3-${{ runner.os }}-api34-
+            buildozer-v4-${{ runner.os }}-api34-
 
       - name: Pre-install Android SDK & link legacy sdkmanager path
         run: |
@@ -66,17 +71,17 @@ jobs:
             --sdk_root="$SDK_DIR" \
             "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
-          # ربط المسار القديم الذي يبحث عنه Buildozer بـ sdkmanager الحديث
           mkdir -p "$SDK_DIR/tools/bin"
           ln -sf "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "$SDK_DIR/tools/bin/sdkmanager"
           ln -sf "$SDK_DIR/cmdline-tools/latest/bin/avdmanager" "$SDK_DIR/tools/bin/avdmanager" 2>/dev/null || true
 
-          # توفير مجلد build-tools/34.0.0 وتأكيد وجود aidl
           ls -la "$SDK_DIR/build-tools/34.0.0/aidl"
 
       - name: Build Android APK
         run: |
           java -version
+          autoconf --version | head -n 1
+          automake --version | head -n 1
           buildozer android debug
 
       - name: Upload APK Artifact
