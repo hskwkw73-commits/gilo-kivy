@@ -28,24 +28,18 @@ jobs:
                 libltdl-dev
               pip3 install --quiet buildozer==1.5.0 cython==0.29.36
 
-              echo '=== Setup SDK cmdline-tools ==='
-              SDK=/root/.buildozer/android/platform/android-sdk
-              mkdir -p \$SDK/cmdline-tools
-              cd \$SDK/cmdline-tools
-              python3 -c \"import urllib.request; urllib.request.urlretrieve('https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip', 'tools.zip')\"
-              unzip -q tools.zip -d tmp
-              mv tmp/cmdline-tools \$SDK/cmdline-tools/latest
-              rm -rf tools.zip tmp
-              ln -sfn \$SDK/cmdline-tools/latest \$SDK/tools
-
-              echo '=== Install stable build-tools 37.0.0 ==='
-              yes | \$SDK/tools/bin/sdkmanager --sdk_root=\$SDK 'build-tools;37.0.0'
-
-              echo '=== Symlink 38.0.0rc2 -> 37.0.0 ==='
-              ln -sfn \$SDK/build-tools/37.0.0 \$SDK/build-tools/38.0.0rc2
+              echo '=== Patch buildozer android.py ==='
+              TARGET=\$(python3 -c 'import buildozer, os; print(os.path.dirname(buildozer.__file__))')/targets/android.py
+              echo 'Before patch:'
+              grep -n 'build-tools' \$TARGET | head -20
+              sed -i 's/38\.0\.0rc2/37.0.0/g' \$TARGET
+              sed -i 's/38\.0\.0-rc2/37.0.0/g' \$TARGET
+              sed -i 's/38\.0\.0rc1/37.0.0/g' \$TARGET
+              sed -i 's/38\.0\.0-rc1/37.0.0/g' \$TARGET
+              echo 'After patch:'
+              grep -n 'build-tools' \$TARGET | head -20
 
               echo '=== Start build ==='
-              cd /app
               echo 'y' | buildozer android debug
               ls -la bin/
             "
