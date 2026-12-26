@@ -20,27 +20,37 @@ jobs:
             bash -c "
               set -e
               export DEBIAN_FRONTEND=noninteractive
+              export ANDROID_HOME=/opt/android-sdk
+              export ANDROID_SDK_ROOT=/opt/android-sdk
+              export PATH=\$PATH:\$ANDROID_HOME/cmdline-tools/latest/bin:\$ANDROID_HOME/platform-tools
+
               apt-get update -qq
               apt-get install -y -qq python3 python3-pip python3-venv \
-                build-essential git zip unzip openjdk-17-jdk \
+                build-essential git zip unzip wget openjdk-17-jdk \
                 autoconf libtool pkg-config zlib1g-dev libncurses5-dev \
                 libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev \
                 libltdl-dev
+
+              pip3 install --quiet --upgrade pip
               pip3 install --quiet buildozer==1.5.0 cython==0.29.36
 
-              echo '=== Patch buildozer android.py ==='
-              TARGET=\$(python3 -c 'import buildozer, os; print(os.path.dirname(buildozer.__file__))')/targets/android.py
-              echo 'Before patch:'
-              grep -n 'build-tools' \$TARGET | head -20
-              sed -i 's/38\.0\.0rc2/37.0.0/g' \$TARGET
-              sed -i 's/38\.0\.0-rc2/37.0.0/g' \$TARGET
-              sed -i 's/38\.0\.0rc1/37.0.0/g' \$TARGET
-              sed -i 's/38\.0\.0-rc1/37.0.0/g' \$TARGET
-              echo 'After patch:'
-              grep -n 'build-tools' \$TARGET | head -20
+              echo '=== تثبيت Android SDK و build-tools ==='
+              mkdir -p \$ANDROID_HOME/cmdline-tools
+              wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdtools.zip
+              unzip -q /tmp/cmdtools.zip -d \$ANDROID_HOME/cmdline-tools
+              mv \$ANDROID_HOME/cmdline-tools/cmdline-tools \$ANDROID_HOME/cmdline-tools/latest
 
-              echo '=== Start build ==='
-              echo 'y' | buildozer android debug
+              yes | sdkmanager --licenses >/dev/null
+              sdkmanager --install \
+                'platform-tools' \
+                'platforms;android-34' \
+                'build-tools;34.0.0'
+
+              echo '=== التحقق من وجود aidl ==='
+              ls -la \$ANDROID_HOME/build-tools/34.0.0/aidl
+
+              echo '=== بدء البناء ==='
+              yes | buildozer android debug
               ls -la bin/
             "
 
