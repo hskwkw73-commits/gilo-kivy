@@ -45,7 +45,7 @@ jobs:
               sed -i "s/^android.minapi = .*/android.minapi = 21/" buildozer.spec
               sed -i "s/^android.ndk = .*/android.ndk = 25b/" buildozer.spec
               sed -i "s/^android.archs = .*/android.archs = arm64-v8a/" buildozer.spec
-              sed -i "s/^requirements = .*/requirements = python3==3.11.10,kivy==2.3.0,requests,pyjnius,urllib3,certifi,charset-normalizer,idna/" buildozer.spec
+              sed -i "s/^requirements = .*/requirements = python3==3.11.10,hostpython3==3.11.10,kivy==2.3.0,requests,pyjnius,urllib3,certifi,charset-normalizer,idna/" buildozer.spec
               grep -q "^p4a.branch" buildozer.spec && sed -i "s/^p4a.branch.*/p4a.branch = master/" buildozer.spec || echo "p4a.branch = master" >> buildozer.spec
               grep -q "^android.build_tools_version" buildozer.spec \
                 && sed -i "s/^android.build_tools_version.*/android.build_tools_version = 34.0.0/" buildozer.spec \
