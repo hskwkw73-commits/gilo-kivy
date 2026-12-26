@@ -25,6 +25,7 @@ jobs:
               export ANDROID_HOME=/opt/android-sdk
               export ANDROID_SDK_ROOT=/opt/android-sdk
               export PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools"
+              export CFLAGS="-Wno-error=implicit-function-declaration"
 
               apt-get update -qq
               apt-get install -y -qq python3 python3-pip python3-venv \
@@ -33,14 +34,16 @@ jobs:
                 libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev \
                 libltdl-dev ccache
 
-              pip3 install --quiet --upgrade pip setuptools wheel
-              pip3 install --quiet buildozer==1.5.0 cython==0.29.36
+              pip3 install --quiet --upgrade "pip<25" "setuptools<80" wheel
+              pip3 install --quiet buildozer==1.5.0 "cython>=0.29.36,<3.1"
 
-              echo "=== Sync buildozer.spec with SDK 34 + Python 3.11 ==="
+              echo "=== Sync buildozer.spec ==="
               sed -i "s/^android.api = .*/android.api = 34/" buildozer.spec
               sed -i "s/^android.minapi = .*/android.minapi = 21/" buildozer.spec
               sed -i "s/^android.ndk = .*/android.ndk = 25b/" buildozer.spec
-              sed -i "s/^requirements = .*/requirements = python3,hostpython3,kivy==2.3.0,requests,pyjnius,urllib3,certifi,charset-normalizer,idna/" buildozer.spec
+              sed -i "s/^android.archs = .*/android.archs = arm64-v8a/" buildozer.spec
+              sed -i "s/^requirements = .*/requirements = python3,kivy==2.3.0,requests,pyjnius,urllib3,certifi,charset-normalizer,idna/" buildozer.spec
+              grep -q "^p4a.branch" buildozer.spec && sed -i "s/^p4a.branch.*/p4a.branch = develop/" buildozer.spec || echo "p4a.branch = develop" >> buildozer.spec
               grep -q "^android.build_tools_version" buildozer.spec \
                 && sed -i "s/^android.build_tools_version.*/android.build_tools_version = 34.0.0/" buildozer.spec \
                 || echo "android.build_tools_version = 34.0.0" >> buildozer.spec
@@ -63,7 +66,7 @@ jobs:
 
               if [ "$RC" -ne 0 ]; then
                 echo "=== Last errors ==="
-                grep -inE -C 8 "error:|fatal error|command failed|no such file|undefined reference|cython|traceback" build_logs/build.log | tail -n 120 || true
+                grep -inE -C 8 "error:|fatal error|command failed|no such file|undefined reference|cython|traceback|ErrorReturnCode" build_logs/build.log | tail -n 120 || true
                 tail -n 60 build_logs/build.log
                 exit "$RC"
               fi
