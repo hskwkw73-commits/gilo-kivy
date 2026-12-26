@@ -28,15 +28,10 @@ jobs:
                 libltdl-dev
               pip3 install --quiet buildozer==1.5.0 cython==0.29.36
 
-              echo '=== Pre-create license files (bypass prompts) ==='
-              mkdir -p /root/.android/licenses
-              echo -e '\n8933bad161af4b6a5b573652ffc7aaf3aee85a47' > /root/.android/licenses/android-sdk-license
-              echo -e '\nd56f5187479451eabf01fb78af6dfcb131b33910' > /root/.android/licenses/android-sdk-preview-license
-              echo -e '\n84831b9409646a918e30573bab4c9c91346d8abd' > /root/.android/licenses/google-tv-preview-license
-
-              echo '=== Add accept_sdk_license to buildozer.spec ==='
-              echo 'android.accept_sdk_license = True' >> buildozer.spec
-              echo 'android.skip_update = True' >> buildozer.spec
+              echo '=== Patch buildozer android target to use 37.0.0 ==='
+              TARGET=\$(python3 -c 'import buildozer, os; print(os.path.dirname(buildozer.__file__))')/targets/android.py
+              sed -i \"s/38\\.0\\.0rc2/37.0.0/g\" \$TARGET
+              sed -i \"s/38\\.0\\.0-rc2/37.0.0/g\" \$TARGET
 
               echo '=== Start build ==='
               echo 'y' | buildozer android debug
