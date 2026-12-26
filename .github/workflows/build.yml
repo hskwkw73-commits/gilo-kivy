@@ -20,18 +20,20 @@ jobs:
             kivy/buildozer:latest \
             -c "
               set -e
-              echo '=== Files in workdir ==='
-              ls -la
-              echo '=== SDK setup ==='
-              SDK=/home/user/.buildozer/android/platform/android-sdk
+              SDK=/root/.buildozer/android/platform/android-sdk
+              echo '=== Setup cmdline-tools ==='
               mkdir -p \$SDK/cmdline-tools
               cd \$SDK/cmdline-tools
               python3 -c \"import urllib.request; urllib.request.urlretrieve('https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip', 'tools.zip')\"
               unzip -q tools.zip -d tmp
               mv tmp/cmdline-tools \$SDK/cmdline-tools/latest
               rm -rf tools.zip tmp
-              yes | \$SDK/cmdline-tools/latest/bin/sdkmanager --sdk_root=\$SDK 'build-tools;37.0.0'
-              yes | \$SDK/cmdline-tools/latest/bin/sdkmanager --sdk_root=\$SDK 'platforms;android-33'
+              echo '=== Create legacy tools symlink ==='
+              ln -sfn \$SDK/cmdline-tools/latest \$SDK/tools
+              echo '=== Install SDK packages ==='
+              yes | \$SDK/tools/bin/sdkmanager --sdk_root=\$SDK 'platform-tools'
+              yes | \$SDK/tools/bin/sdkmanager --sdk_root=\$SDK 'platforms;android-33'
+              yes | \$SDK/tools/bin/sdkmanager --sdk_root=\$SDK 'build-tools;37.0.0'
               echo '=== Back to workdir ==='
               cd /home/user/hostcwd
               echo 'y' | buildozer android debug
