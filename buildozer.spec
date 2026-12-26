@@ -1,4 +1,5 @@
 [app]
+android.accept_sdk_license = True
 title = GILO VIP
 package.name = gilovip
 package.domain = com.gilo
@@ -8,12 +9,12 @@ source.dir = .
 source.include_exts = py,png,jpg,kv,ttf,json
 source.exclude_dirs = .git,.github,bin,.buildozer
 
-requirements = python3,kivy,requests,pyjnius,urllib3,chardet,idna,certifi
+requirements = python3==3.11.10,kivy
 
 orientation = portrait
 fullscreen = 0
 
-android.api = 33
+android.api = 34
 android.minapi = 21
 android.ndk = 25b
 android.archs = arm64-v8a, armeabi-v7a
