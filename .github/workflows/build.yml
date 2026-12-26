@@ -28,19 +28,19 @@ jobs:
 
               apt-get update -qq
               apt-get install -y -qq python3 python3-pip python3-venv \
-                build-essential git zip unzip wget openjdk-17-jdk \
-                autoconf libtool pkg-config zlib1g-dev libncurses5-dev \
+                build-essential git zip unzip wget curl openjdk-17-jdk \
+                autoconf automake libtool pkg-config zlib1g-dev libncurses5-dev \
                 libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev \
-                libltdl-dev
+                libltdl-dev ccache
 
-              pip3 install --quiet --upgrade pip
+              pip3 install --quiet --upgrade pip setuptools wheel
               pip3 install --quiet buildozer==1.5.0 cython==0.29.36
 
-              echo "=== Sync buildozer.spec with SDK 34 + Python 3.11 ==="
+              echo "=== Sync buildozer.spec ==="
               sed -i "s/^android.api = .*/android.api = 34/" buildozer.spec
               sed -i "s/^android.minapi = .*/android.minapi = 21/" buildozer.spec
               sed -i "s/^android.ndk = .*/android.ndk = 25b/" buildozer.spec
-              sed -i "s/^requirements = .*/requirements = python3==3.11.10,hostpython3==3.11.10,kivy==2.3.0,requests,pyjnius/" buildozer.spec
+              sed -i "s/^requirements = .*/requirements = python3,hostpython3,kivy==2.3.0,requests,pyjnius,urllib3,certifi,charset-normalizer,idna/" buildozer.spec
               grep -q "^android.build_tools_version" buildozer.spec \
                 && sed -i "s/^android.build_tools_version.*/android.build_tools_version = 34.0.0/" buildozer.spec \
                 || echo "android.build_tools_version = 34.0.0" >> buildozer.spec
@@ -55,14 +55,16 @@ jobs:
               sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
               echo "=== Start build ==="
+              export GRADLE_OPTS="-Xmx3g -Dorg.gradle.daemon=false"
               set +e
-              yes | buildozer android debug 2>&1 | tee build_logs/build.log
+              buildozer android debug 2>&1 | tee build_logs/build.log
               RC=${PIPESTATUS[0]}
               set -e
 
               if [ "$RC" -ne 0 ]; then
-                echo "=== Last errors ==="
-                grep -inE "error:|fatal error|command failed|no such file|undefined reference|cython" build_logs/build.log | tail -n 50 || true
+                echo "=== Extracted errors (with context) ==="
+                grep -inE -C 8 "error:|fatal error|failed building|no such file|undefined reference|exception|traceback" build_logs/build.log | tail -n 120 || true
+                echo "=== Tail of log ==="
                 tail -n 60 build_logs/build.log
                 exit "$RC"
               fi
