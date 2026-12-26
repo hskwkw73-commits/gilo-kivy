@@ -9,61 +9,62 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Prepare log directory
-        run: mkdir -p build_logs
+      - uses: actions/checkout@v4
 
       - name: Build APK in Docker
         run: |
+          mkdir -p build_logs
           docker run --rm \
             -e HOME=/app \
             -v "$(pwd)":/app \
             -w /app \
             ubuntu:22.04 \
-            bash -lc '
-              set -euo pipefail
+            bash -c ' 
+              set -e
               export DEBIAN_FRONTEND=noninteractive
               export ANDROID_HOME=/opt/android-sdk
               export ANDROID_SDK_ROOT=/opt/android-sdk
               export PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools"
 
               apt-get update -qq
-              apt-get install -y -qq \
-                python3 python3-pip python3-venv \
+              apt-get install -y -qq python3 python3-pip python3-venv \
                 build-essential git zip unzip wget openjdk-17-jdk \
-                autoconf libtool pkg-config zlib1g-dev \
-                libncurses5-dev libncursesw5-dev libtinfo5 \
-                cmake libffi-dev libssl-dev libltdl-dev
+                autoconf libtool pkg-config zlib1g-dev libncurses5-dev \
+                libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev \
+                libltdl-dev
 
               pip3 install --quiet --upgrade pip
               pip3 install --quiet buildozer==1.5.0 cython==0.29.36
 
+              echo "=== Sync buildozer.spec with SDK 34 ==="
+              sed -i "s/^android.api = .*/android.api = 34/" buildozer.spec
+              sed -i "s/^android.minapi = .*/android.minapi = 21/" buildozer.spec
+              sed -i "s/^android.ndk = .*/android.ndk = 25b/" buildozer.spec
+              grep -q "^android.build_tools_version" buildozer.spec \
+                && sed -i "s/^android.build_tools_version.*/android.build_tools_version = 34.0.0/" buildozer.spec \
+                || echo "android.build_tools_version = 34.0.0" >> buildozer.spec
+
+              echo "=== Install Android SDK ==="
               mkdir -p "$ANDROID_HOME/cmdline-tools"
               wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdtools.zip
               unzip -q /tmp/cmdtools.zip -d "$ANDROID_HOME/cmdline-tools"
               mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
 
               yes | sdkmanager --licenses >/dev/null
-              sdkmanager --install \
-                "platform-tools" \
-                "platforms;android-34" \
-                "build-tools;34.0.0"
+              sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
-              ls -la "$ANDROID_HOME/build-tools/34.0.0/aidl"
-
+              echo "=== Start build ==="
               set +e
               yes | buildozer android debug 2>&1 | tee build_logs/build.log
               RC=${PIPESTATUS[0]}
               set -e
 
               if [ "$RC" -ne 0 ]; then
-                grep -nE "# Command failed:|error: command .* failed|fatal error:|No such file or directory|undefined reference" build_logs/build.log | tail -n 30 || true
-                tail -n 50 build_logs/build.log
+                echo "=== Last errors ==="
+                grep -inE "error:|fatal error|command failed|no such file|undefined reference|cython" build_logs/build.log | tail -n 50 || true
+                tail -n 60 build_logs/build.log
                 exit "$RC"
               fi
-
               ls -la bin/
             '
 
@@ -74,7 +75,7 @@ jobs:
           name: build-logs
           path: build_logs/build.log
 
-      - name: Upload APK on success
+      - name: Upload APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
