@@ -27,7 +27,16 @@ jobs:
                 libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev \
                 libltdl-dev
               pip3 install --quiet buildozer==1.5.0 cython==0.29.36
+
+              echo '=== Pre-create license files ==='
+              mkdir -p /root/.android/licenses
+              echo '8933bad161af4b6a5b573652ffc7aaf3aee85a47' > /root/.android/licenses/android-sdk-license
+              echo 'd56f5187479451eabf01fb78af6dfcb131b33910' > /root/.android/licenses/android-sdk-preview-license
+
+              echo '=== Add accept_sdk_license to buildozer.spec ==='
               echo 'android.accept_sdk_license = True' >> buildozer.spec
+
+              echo '=== Start build ==='
               echo 'y' | buildozer android debug
               ls -la bin/
             "
