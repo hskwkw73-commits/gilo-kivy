@@ -20,13 +20,16 @@ jobs:
             kivy/buildozer:latest \
             -c "
               set -e
-              echo '=== Install build-tools 37.0.0 via pip ==='
-              pip install buildozer==1.6.0
-              echo '=== Patch buildozer.spec to skip build-tools 38 ==='
+              SDK=/home/user/.buildozer/android/platform/android-sdk
+              echo '=== Installing stable build-tools 37.0.0 ==='
+              yes | \$SDK/tools/bin/sdkmanager --sdk_root=\$SDK 'build-tools;37.0.0'
+              echo '=== Installing platform 33 ==='
+              yes | \$SDK/tools/bin/sdkmanager --sdk_root=\$SDK 'platforms;android-33'
+              echo '=== Disabling SDK auto-update ==='
               sed -i 's/android.skip_update = False/android.skip_update = True/' buildozer.spec || true
               echo 'android.skip_update = True' >> buildozer.spec
-              echo '=== Start build ==='
-              buildozer android debug
+              echo '=== Starting Buildozer ==='
+              echo 'y' | buildozer android debug
               ls -la bin/
             "
 
