@@ -1,5 +1,7 @@
 import os
+import sys
 import time
+import traceback
 from kivy.app import App
 from kivy.uix.screenmanager import ScreenManager, Screen
 from kivy.uix.boxlayout import BoxLayout
@@ -14,13 +16,40 @@ from kivy.core.window import Window
 from kivy.clock import Clock
 from kivy.core.text import LabelBase
 
+
+def _asset_path(rel_path):
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    candidate = os.path.join(base_dir, rel_path)
+    return candidate if os.path.exists(candidate) else rel_path
+
+
+def _write_crash_log(exc_type, exc_value, exc_tb):
+    try:
+        log_path = _asset_path("crash_log.txt")
+        with open(log_path, "a", encoding="utf-8") as f:
+            traceback.print_exception(exc_type, exc_value, exc_tb, file=f)
+    except Exception:
+        pass
+    sys.__excepthook__(exc_type, exc_value, exc_tb)
+
+
+sys.excepthook = _write_crash_log
+
 # تسجيل الخط العربي
+font_path = _asset_path("assets/cof.ttf")
 try:
-    LabelBase.register(name="Arabic", fn_regular="assets/cof.ttf")
+    if os.path.exists(font_path):
+        LabelBase.register(name="Arabic", fn_regular=font_path)
 except Exception as e:
     print("Font error:", e)
 
-from auth import verify_code
+try:
+    from auth import verify_code
+except Exception as e:
+    print("Auth import error:", e)
+
+    def verify_code(code):
+        return {"valid": False, "message": "Auth module unavailable"}
 
 Window.clearcolor = (0.04, 0.04, 0.06, 1)
 
@@ -79,7 +108,7 @@ class LoginScreen(Screen):
         root = FloatLayout()
 
         bg = Image(
-            source="assets/saturn.png",
+            source=_asset_path("assets/saturn.png"),
             allow_stretch=True,
             keep_ratio=False,
             opacity=0.45,
@@ -191,7 +220,13 @@ class LoginScreen(Screen):
         Clock.schedule_once(lambda dt: self._do_verify(code), 0.1)
 
     def _do_verify(self, code):
-        result = verify_code(code)
+        try:
+            result = verify_code(code)
+        except Exception as e:
+            self.status.color = (1, 0.4, 0.4, 1)
+            self.status.text = str(e)
+            return
+
         if result.get("valid"):
             main_screen = self.manager.get_screen("main")
             main_screen.start_timer(result["expires_at"])
@@ -212,7 +247,7 @@ class MainScreen(Screen):
         root = FloatLayout()
 
         bg = Image(
-            source="assets/saturn.png",
+            source=_asset_path("assets/saturn.png"),
             allow_stretch=True,
             keep_ratio=False,
             opacity=0.45,
@@ -290,7 +325,7 @@ class MainScreen(Screen):
 
         try:
             icon = Image(
-                source="assets/pubg_icon.png",
+                source=_asset_path("assets/pubg_icon.png"),
                 size_hint=(None, 1),
                 width=100,
             )
