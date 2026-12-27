@@ -16,7 +16,7 @@ from kivy.core.text import LabelBase
 
 # تسجيل الخط العربي
 try:
-    LabelBase.register(name="Arabic", fn_regular="assets/cff.ttf")
+    LabelBase.register(name="Arabic", fn_regular="assets/cof.ttf")
 except Exception as e:
     print("Font error:", e)
 
