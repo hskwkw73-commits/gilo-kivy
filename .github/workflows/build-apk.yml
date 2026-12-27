@@ -49,16 +49,17 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install buildozer==1.5.0 cython==0.29.36
 
-      - name: Cache Buildozer and Android SDK (v4)
+      - name: Cache Buildozer and Android SDK (v5)
         uses: actions/cache@v4
         with:
           path: |
             ~/.buildozer
             .buildozer
             ~/.android
-          key: buildozer-v4-${{ runner.os }}-api34-bt34-ndk25b-jdk17-${{ hashFiles('buildozer.spec') }}
+            ~/.gradle
+          key: buildozer-v5-${{ runner.os }}-api34-bt34-ndk25b-jdk17-${{ hashFiles('buildozer.spec') }}
           restore-keys: |
-            buildozer-v4-${{ runner.os }}-api34-
+            buildozer-v5-${{ runner.os }}-api34-
 
       - name: Pre-install Android SDK & link legacy sdkmanager path
         run: |
@@ -80,14 +81,28 @@ jobs:
 
           ls -la "$SDK_DIR/build-tools/34.0.0/aidl"
 
-      - name: Verify autotools macros
+      - name: Verify autotools & clean stale Gradle/dist caches
         run: |
           grep -rn "LT_SYS_SYMBOL_USCORE" /usr/share/aclocal/ | head -n 5 || true
-          rm -rf .buildozer/android/platform/build-arm64-v8a/build/other_builds/libffi* 2>/dev/null || true
+          WORK_DIR="$(pwd)"
+          if [ -f "$WORK_DIR/gilo-kivy/buildozer.spec" ]; then
+            APP_DIR="$WORK_DIR/gilo-kivy"
+          else
+            APP_DIR="$WORK_DIR"
+          fi
+          echo "Using APP_DIR=$APP_DIR"
+          rm -rf "$APP_DIR/.buildozer/android/platform/build-*/build/other_builds/libffi*" 2>/dev/null || true
+          rm -rf "$APP_DIR/.buildozer/android/platform/build-*/dists/gilovip/.gradle" 2>/dev/null || true
+          rm -rf "$APP_DIR/.buildozer/android/platform/build-*/dists/gilovip/build" 2>/dev/null || true
+          rm -rf ~/.gradle/caches/transforms-* ~/.gradle/daemon 2>/dev/null || true
 
       - name: Build Android APK
         run: |
           java -version
+          WORK_DIR="$(pwd)"
+          if [ -f "$WORK_DIR/gilo-kivy/buildozer.spec" ]; then
+            cd "$WORK_DIR/gilo-kivy"
+          fi
           buildozer android debug
 
       - name: Upload APK Artifact
@@ -95,5 +110,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: gilovip-apk
-          path: bin/*.apk
+          path: |
+            bin/*.apk
+            gilo-kivy/bin/*.apk
           if-no-files-found: ignore
